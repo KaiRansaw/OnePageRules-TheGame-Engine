@@ -117,6 +117,14 @@ namespace FDG
         public static Task<int> CommandDice(IGameContext c, PlayerID player, IDiceResults roll, int need, string what, string? about = null) =>
             CommandDice(c, player, OneShort(roll, need), need, what, about);
 
+        /// <summary>
+        /// High / Supreme Command on a hit roll. Not offered when the attack "only hits on unmodified results of 6" (Fatigue
+        /// in melee, Covering Fire, Frenzied Attack): "+1 to the result" of a 5 makes a modified 6, which still misses.
+        /// </summary>
+        public static Task<int> HitDice(IGameContext c, PlayerID player, IDiceResults roll, int need, bool unmodifiedSixesOnly,
+            string? about = null) =>
+            unmodifiedSixesOnly ? Task.FromResult(0) : CommandDice(c, player, roll, need, "hit roll", about);
+
         /// <summary>The same, given how many dice missed by 1 (a Defense roll can mix save targets; <paramref name="need"/> is
         /// only shown).</summary>
         public static async Task<int> CommandDice(IGameContext c, PlayerID player, int shy, int need, string what, string? about = null)

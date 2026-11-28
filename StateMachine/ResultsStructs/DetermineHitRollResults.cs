@@ -16,6 +16,10 @@ namespace FDG
         // beat can show them. Null when the threshold is just the unmodified quality (no chips).
         public System.Collections.Generic.List<string>? ThresholdTags;
 
+        // The threshold is an "only hits on unmodified results of 6" override (Fatigue in melee, Covering Fire,
+        // Frenzied Attack), so nothing may add to a die to make it hit - Command Points' High / Supreme Command included.
+        public bool UnmodifiedSixesOnly;
+
         public DetermineHitRollResults(int hitRollNeeded, float attackCount)
         {
             HitRollNeeded = hitRollNeeded;

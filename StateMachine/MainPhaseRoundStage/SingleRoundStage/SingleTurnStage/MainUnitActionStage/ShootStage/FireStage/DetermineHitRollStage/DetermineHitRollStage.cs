@@ -282,6 +282,7 @@ namespace FDG.Stages
                     : $"{attacker.Name} lays down Covering Fire - hits only on unmodified 6s.");
             }
 
+            results.UnmodifiedSixesOnly = fatiguedInMelee || coveringFire;
             results.ThresholdTags = ComposeThresholdTags(baseQuality, named, grantedNet, fatiguedInMelee,
                 markerNet, grantedDetail);
 

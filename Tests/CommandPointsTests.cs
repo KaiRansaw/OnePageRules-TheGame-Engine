@@ -160,6 +160,23 @@ namespace FDG.Tests
             Assert.That(_asked.Count, Is.EqualTo(asked), "nothing missed by 1 - nothing asked");
         }
 
+        /// <summary>Bug hunt (GF: Firefight, 2026-11-28): a Frenzied Attack "only hits on unmodified results of 6", yet High
+        /// Command turned a 5 into a hit (played: "Rolled 0 successful hits ... High Command: +1 to one die - 1 more hit").
+        /// The same for Fatigue in melee and Covering Fire.</summary>
+        [Test]
+        public async Task HighCommand_NotOffered_WhenOnlyUnmodifiedSixesHit()
+        {
+            Build(face: 4, CommandPoints.Fixed, answer: Says(true));
+            await CommandPoints.Settle(_context);
+            int cp = CommandPoints.Of(_context, _me), asked = _asked.Count;
+            IDiceResults fives = Faces(0, 0, 0, 0, 3, 0);                 // three 5s against "6s only"
+            Assert.That(await CommandPoints.HitDice(_context, _me, fives, 6, unmodifiedSixesOnly: true), Is.EqualTo(0));
+            Assert.That(CommandPoints.Of(_context, _me), Is.EqualTo(cp), "no CP spent");
+            Assert.That(_asked.Count, Is.EqualTo(asked), "not even asked");
+            Assert.That(await CommandPoints.HitDice(_context, _me, fives, 6, unmodifiedSixesOnly: false), Is.EqualTo(3),
+                "an ordinary 6+ to hit (Quality 6+) may still be lifted");
+        }
+
         [Test]
         public async Task NoThanks_SpendsNothing()
         {
