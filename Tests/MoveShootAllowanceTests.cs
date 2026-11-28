@@ -103,7 +103,7 @@ namespace FDG.Tests
             Assert.That(capturer.Captured!.ValidOptions, Does.Not.Contain(ChooseActionStage.SHOOT_CHOICE_NAME),
                 "6\" is past a Slow unit's 4\" Advance - that was a Rush, so no shooting");
             Assert.That(capturer.Captured!.InvalidOptions.Any(o =>
-                o.Option == ChooseActionStage.SHOOT_CHOICE_NAME && o.Reason.Contains("max to move and shoot")),
+                o.Option == ChooseActionStage.SHOOT_CHOICE_NAME && o.Reason.Contains("can move and still shoot")),
                 Is.True, "and the menu says why");
         }
 

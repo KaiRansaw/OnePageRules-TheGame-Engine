@@ -78,7 +78,7 @@ namespace FDG.Tests
 
             Assert.That(canShoot, Is.False,
                 "the baseline: a unit that moved past its advance-and-shoot allowance may not shoot.");
-            Assert.That(reason, Does.Contain("max to move and shoot"));
+            Assert.That(reason, Does.Contain("can move and still shoot"));
         }
 
         [Test]

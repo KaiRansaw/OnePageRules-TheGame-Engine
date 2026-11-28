@@ -224,7 +224,7 @@ namespace FDG.Tests
                 }
 
                 // A move the tree meant as an Advance (to shoot after) that ran past it: the shot is lost.
-                if (l.Contains("[Shoot: Moved ") && l.Contains("when max to move and shoot")
+                if (l.Contains("[Shoot: Moved ") && l.Contains("can move and still shoot")
                     && activating != null && lastPlan.TryGetValue(activating, out string? p)
                     && (p.StartsWith("AdvanceAndShoot") || p.StartsWith("AdvanceToObjective")))
                     yield return $"OVER-ADVANCE (plan: {p}): " + l;

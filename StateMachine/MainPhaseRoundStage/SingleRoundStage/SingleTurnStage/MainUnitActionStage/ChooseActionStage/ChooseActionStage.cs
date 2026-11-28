@@ -788,7 +788,7 @@ namespace FDG.Stages
                     string.Join(" ", invalidOptions.Select(option => $"[{option.Option}: {option.Reason}]")));
                 optionDescriptions[PASS_CHOICE_NAME] = invalidOptions.Count > 0
                     ? "This unit's only legal action. " + string.Join(" ",
-                        invalidOptions.Select(option => $"{option.Option}: {option.Reason}."))
+                        invalidOptions.Select(option => $"{option.Option}: {Sentence(option.Reason)}"))
                     : "This unit's only legal action.";
             }
             else if (validOptions.Count == 0)
@@ -1361,6 +1361,18 @@ namespace FDG.Stages
         // Public + static like its sibling GetCanPass: the shoot gate is the whole of #197 P20's Quick
         // Shot, and a rushed unit with nothing else to do never reaches the menu (zero valid options
         // auto-pass), so there is no menu to read the answer out of.
+        /// <summary>Why a unit that moved past its advance-and-shoot allowance can't shoot. Shown in the Pass
+        /// button's hover and the battle report, so the distances read as a player measures them (8", not
+        /// 7.999001 inches).</summary>
+        public static string MovedTooFarToShoot(string unitName, float moved, float allowance) =>
+            $"Moved {Inches(moved)}\" - more than the {Inches(allowance)}\" {unitName.Trim()} can move and still shoot.";
+
+        private static string Inches(float inches) =>
+            (MathF.Round(inches * 10f) / 10f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>A reason as one sentence with one full stop - most reasons already end in one.</summary>
+        public static string Sentence(string reason) => reason.TrimEnd().TrimEnd('.') + ".";
+
         public static bool GetCanShoot(IGameContext gameContext, IUnitActionContext context,
             out string reasonIfCant)
         {
@@ -1451,8 +1463,8 @@ namespace FDG.Stages
             {
                 if (markedTargetsOnly)
                 {
-                    reasonIfCant = $"Moved {context.MoveDistance} inches, when max to move and shoot for " +
-                        $"{context.ActivatingUnit.GetValue().Name}  is {context.MoveShootAllowance}.";
+                    reasonIfCant = MovedTooFarToShoot(context.ActivatingUnit.GetValue().Name, context.MoveDistance,
+                        context.MoveShootAllowance);
                     return false;
                 }
                 reasonIfCant = "No enemies in range or line of sight.";
