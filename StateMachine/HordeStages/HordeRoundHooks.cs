@@ -163,7 +163,14 @@ namespace FDG.Stages
 
                 bool enemyNear = near.Any(p => !defenders.Contains(p));
                 bool defenderNear = guarding.Any(defenders.Contains);
-                if (!enemyNear || defenderNear) continue;
+                // Unit Psychology - Intimidation: "When units from opposite sides are contesting the same objective
+                // ... If one side has a total that is at least 50% higher than the other, then it seizes the
+                // objective." A contested marker the enemies seize that way takes its damage token like any other
+                // (bug hunt 2026-11-28: Horde only ever asked "within 3" while defenders aren't", so the round-end
+                // line said the enemies seized it and the marker took nothing).
+                bool intimidated = enemyNear && defenderNear && IntimidatedBy(objective, near, modelToUnit) is { } by
+                    && !defenders.Contains(by);
+                if (!enemyNear || (defenderNear && !intimidated)) continue;
 
                 int number = NumberOf(objective);
                 int damage = objective.HordeDamage + 1;
@@ -171,7 +178,7 @@ namespace FDG.Stages
 
                 if (damage < HordeRules.ObjectiveDamageToDestroy)
                 {
-                    _gameContext.Log($"Horde Mode: enemies seize objective {number} - damage {damage}/{HordeRules.ObjectiveDamageToDestroy}.");
+                    _gameContext.Log($"Horde Mode: enemies seize objective {number}{(intimidated ? " (Intimidation)" : "")} - damage {damage}/{HordeRules.ObjectiveDamageToDestroy}.");
                     await _gameContext.Announce($"Objective {number} damaged ({damage}/{HordeRules.ObjectiveDamageToDestroy})",
                         new TextColor(255, 140, 60, 255));
                     continue;
@@ -210,13 +217,16 @@ namespace FDG.Stages
             {
                 HashSet<PlayerID> near = ReconcileObjectivesStage.PlayersNearObjective(
                     objective, table.Models.Objects, modelToUnit);
-                if (!near.Any(defenders.Contains) || near.Any(p => !defenders.Contains(p))) continue;
+                if (!near.Any(defenders.Contains)) continue;
+                // Intimidation: a contested marker counts as seized by the defenders when they have 50% more points there.
+                bool intimidated = near.Any(p => !defenders.Contains(p));
+                if (intimidated && !(IntimidatedBy(objective, near, modelToUnit) is { } by && defenders.Contains(by))) continue;
 
                 seized++;
                 seizedObjectives.Add(objective);
                 if (objective.IsHordePriority) prioritySeized = true;
                 _gameContext.Log($"  Defenders hold objective {NumberOf(objective)}" +
-                    (objective.IsHordePriority ? " (priority)." : "."));
+                    (objective.IsHordePriority ? " (priority)" : "") + (intimidated ? " (Intimidation)." : "."));
             }
 
             int reward = HordeRules.WaveReward(seized, prioritySeized);
@@ -234,6 +244,11 @@ namespace FDG.Stages
                 EBannerTier.Headline);
             return seizedObjectives;
         }
+
+        /// <summary>Unit Psychology - Intimidation on a contested marker: the side 50% ahead on points, or null (also when
+        /// the option is off). Quiet - the round-end objective check has already logged the comparison.</summary>
+        private PlayerID? IntimidatedBy(IObjective objective, HashSet<PlayerID> contesting, Dictionary<IModel, IUnit> modelToUnit) =>
+            contesting.Count >= 2 ? UnitPsychology.Intimidate(_gameContext, objective, modelToUnit, contesting, log: false) : null;
 
         private static int NumberOf(IObjective objective) =>
             objective.HordeNumber

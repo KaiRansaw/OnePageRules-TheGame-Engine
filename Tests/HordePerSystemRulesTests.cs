@@ -206,6 +206,49 @@ namespace FDG.Tests
             Assert.That(scene.Objective.HordeDamage, Is.Zero, "Shaken can't seize in any book");
         }
 
+        // Bug hunt 2026-11-28 (GF Horde, random Advanced options): with Unit Psychology - Intimidation on, the round-end
+        // objective check gave a contested marker to the side with 50% more points ("Intimidation: 72 pts against 47 pts
+        // - Player 2 (AI) seizes it"), but Horde's damage and reward checks only asked "within 3" while the other side
+        // isn't", so the enemies' seizure put no damage token on it and the defenders' seizure paid no points.
+        [TestCase(300, 100, 0)]   // defenders 3x the points: not seized by the enemies
+        [TestCase(100, 150, 1)]   // enemies exactly 50% more: they seize it - one damage token
+        [TestCase(100, 149, 0)]   // not 50% more: contested, nothing
+        public async Task Intimidation_AContestedMarkerTakesDamage_WhenTheEnemiesHave50PercentMore(int defenderPts, int enemyPts, int damage)
+        {
+            var scene = new HordeScene(advanced: EAdvancedRules.Intimidation);
+            scene.DefenderAt(new Position(25f, 24f), points: defenderPts);
+            scene.EnemyAt(new Position(23f, 24f), points: enemyPts);
+
+            await scene.DamageObjectives();
+
+            Assert.That(scene.Objective.HordeDamage, Is.EqualTo(damage));
+        }
+
+        [TestCase(EAdvancedRules.Intimidation, 150, 100, true)]
+        [TestCase(EAdvancedRules.Intimidation, 149, 100, false)]
+        [TestCase(EAdvancedRules.None, 500, 100, false)]   // off: a contested marker is never held
+        public async Task Intimidation_AContestedMarkerPays_WhenTheDefendersHave50PercentMore(EAdvancedRules rules, int defenderPts,
+            int enemyPts, bool pays)
+        {
+            var scene = new HordeScene(advanced: rules);
+            scene.DefenderAt(new Position(25f, 24f), points: defenderPts);
+            scene.EnemyAt(new Position(23f, 24f), points: enemyPts);
+
+            Assert.That(await scene.AwardPoints(), Is.EqualTo(pays ? HordeRules.PointsPerSeizedObjective : 0));
+        }
+
+        [Test]
+        public async Task Intimidation_Off_AContestedMarkerTakesNoDamage()
+        {
+            var scene = new HordeScene();
+            scene.DefenderAt(new Position(25f, 24f), points: 100);
+            scene.EnemyAt(new Position(23f, 24f), points: 500);
+
+            await scene.DamageObjectives();
+
+            Assert.That(scene.Objective.HordeDamage, Is.Zero);
+        }
+
         // ── Scene ───────────────────────────────────────────────────────────────────────────────────
 
         /// <summary>One objective, one defending team and one enemy team, and a point-reward round.</summary>
@@ -218,7 +261,7 @@ namespace FDG.Tests
             public PlayerID Enemy { get; }
             public ObjectiveData Objective { get; }
 
-            public HordeScene(EGameSystem system = EGameSystem.GrimdarkFuture)
+            public HordeScene(EGameSystem system = EGameSystem.GrimdarkFuture, EAdvancedRules advanced = EAdvancedRules.None)
             {
                 _store = GameDataStore.GameDataStoreBuilder.GetDefault();
                 Defender = new PlayerID(Guid.NewGuid());
@@ -240,6 +283,7 @@ namespace FDG.Tests
                 GameSettings settings = GameSettings.GetDefault();
                 settings.GameMode = EGameMode.Horde;
                 settings.GameSystem = system;
+                settings.AdvancedRules = advanced;
                 _context = new TestGameContext(_store, new FixedDiceRoller(4), settings: settings);
 
                 // AddHordePoints needs a progress record to add to; without one it returns null and the
@@ -262,9 +306,9 @@ namespace FDG.Tests
                 _store.Create(Objective);
             }
 
-            public void DefenderAt(Position at, bool shaken = false) => Unit(Defender, "Defenders", at, shaken);
+            public void DefenderAt(Position at, bool shaken = false, int points = 0) => Unit(Defender, "Defenders", at, shaken, points);
 
-            public void EnemyAt(Position at, bool shaken = false) => Unit(Enemy, "Raiders", at, shaken);
+            public void EnemyAt(Position at, bool shaken = false, int points = 0) => Unit(Enemy, "Raiders", at, shaken, points);
 
             public Task DamageObjectives() => new HordeRoundHooks(_context).DamageObjectives();
 
@@ -297,13 +341,13 @@ namespace FDG.Tests
                 public void SendPlayerMessage(string sendingPlayerName, EChatMessageType messageType, string message) { }
             }
 
-            private void Unit(PlayerID owner, string name, Position at, bool shaken = false)
+            private void Unit(PlayerID owner, string name, Position at, bool shaken = false, int points = 0)
             {
                 var model = new ModelData(0.5f, new List<Weapon>(), at, _store);
                 model.SetMaxWounds(3);
                 DataBinding<ModelData> modelBinding = _store.GetDataBinding<ModelData>(_store.Create(model));
                 var unit = new UnitData(owner, name, quality: 4, defense: 4,
-                    modelBindings: new List<DataBinding<ModelData>> { modelBinding });
+                    modelBindings: new List<DataBinding<ModelData>> { modelBinding }) { PointCost = points };
                 DataBinding<UnitData> binding = _store.GetDataBinding<UnitData>(_store.Create(unit));
                 if (shaken) unit.Tokens.AddToken(Rules.Tokens.TokenDefinitionCatalog.Create(Rules.Foundation.TokenType.Shaken));
                 _store.Create(new ArmyData(owner, new List<DataBinding<UnitData>> { binding }));

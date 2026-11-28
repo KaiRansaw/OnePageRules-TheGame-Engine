@@ -81,7 +81,7 @@ namespace FDG
         /// seizes it. Returns one of that side's contesting players, or null when nobody is 50% ahead.
         /// </summary>
         public static PlayerID? Intimidate(IGameContext c, IObjective objective, Dictionary<IModel, IUnit> modelToUnit,
-            HashSet<PlayerID> contesting)
+            HashSet<PlayerID> contesting, bool log = true)
         {
             if (!IsOn(c, EAdvancedRules.Intimidation) || contesting.Count < 2) return null;
             var units = new HashSet<IUnit>();
@@ -106,7 +106,7 @@ namespace FDG
             if (top <= 0 || 2 * top < 3 * next) return null;
             int winner = ordered[0].Key;
             PlayerID seizer = contesting.First(p => TeamOf(c, p) == winner);
-            c.Log($"  Intimidation: {top} pts against {next} pts - {c.GetPlayerName(seizer)} seizes it.");
+            if (log) c.Log($"  Intimidation: {top} pts against {next} pts - {c.GetPlayerName(seizer)} seizes it.");
             return seizer;
         }
 
