@@ -650,7 +650,7 @@ namespace FDG.Stages
         public static readonly IReadOnlyList<QuestSkill> MissionSkills = new List<QuestSkill>
         {
             new(ObjectiveSkillName, -1, "Work an objective marker within 1\": take its stat test (2 power can buy a pass) to remove, secure or pick it up.",
-                (c, h) => !IsMission(c) ? "Only in Star Quest missions." : Workable(c, h).Count > 0 ? null : "No objective marker within 1\".",
+                (c, h) => !IsMission(c) ? $"Only in {GameSystemInfo.QuestName(c.Settings.GameSystem)} missions." : Workable(c, h).Count > 0 ? null : "No objective marker within 1\".",
                 async (c, h) =>
                 {
                     List<QuestMarker> list = Workable(c, h);

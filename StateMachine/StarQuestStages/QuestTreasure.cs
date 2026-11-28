@@ -96,7 +96,7 @@ namespace FDG.Stages
                     quest.Tokens.Add(new QuestToken { Id = quest.NextTokenId++, X = x, Z = z });
                 }
             GameProgressUtilities.SetQuestProgress(context.GameDataStore, quest);
-            context.Log($"Star Quest: four search tokens are placed ({why}).");
+            context.Log($"{GameSystemInfo.QuestName(context.Settings.GameSystem)}: four search tokens are placed ({why}).");
         }
 
         /// <summary>Places tokens at chosen quarters (1-4): at the quarter's centre, or within 6" of its corner.</summary>
@@ -129,7 +129,7 @@ namespace FDG.Stages
                 count++;
             }
             GameProgressUtilities.SetQuestProgress(context.GameDataStore, quest);
-            context.Log($"Star Quest: {count} search tokens are placed ({why}).");
+            context.Log($"{GameSystemInfo.QuestName(context.Settings.GameSystem)}: {count} search token{(count == 1 ? " is" : "s are")} placed ({why}).");
         }
 
         public static bool AnySearchTokensLeft(IGameContext context) => Tokens(context).Any(t => !t.IsTreasure);

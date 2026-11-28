@@ -457,7 +457,7 @@ namespace FDG.StateMachine
             var o when o.EndsWith("Tou") => "More wounds before the hero goes down.",
             var o when o.EndsWith("Qua") => "Hits and passes morale on a lower roll.",
             var o when o.EndsWith("Pow") => "More power to spend on extra actions and re-rolls.",
-            var o when o.EndsWith("Skill") => "Learn more skills (pick them in Star Quest Heroes after the mission).",
+            var o when o.EndsWith("Skill") => "Learn more skills (pick them in the Hero Builder after the mission).",
             var o when o.EndsWith("Caster") => "More spell tokens each round.",
             var o when o.EndsWith("Str") => "Better Str tests (Push, Afflicted...).",
             var o when o.EndsWith("Dex") => "Better Dex tests (Scurry, jumping...).",

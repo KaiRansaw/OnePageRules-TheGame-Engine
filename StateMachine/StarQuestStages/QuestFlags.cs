@@ -208,7 +208,7 @@ namespace FDG.Stages
             return attacker != null && ListHas(Get(q, attacker, CharmedBy), target);
         }
 
-        public const string HiddenReason = "Can't be targeted this round (Star Quest skill).";
+        public const string HiddenReason = "Can't be targeted this round (a hero's skill).";
 
         /// <summary>The hero targeted an enemy: Infiltrating Step ends.</summary>
         public static void TargetedAnEnemy(IGameContext c, IUnit unit)

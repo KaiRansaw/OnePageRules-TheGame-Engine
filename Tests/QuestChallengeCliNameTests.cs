@@ -18,6 +18,10 @@ namespace FDG.Tests
         [TestCase("events", QuestChallenges.RandomEvents)]
         [TestCase("random-events", QuestChallenges.RandomEvents)]
         [TestCase("Hero Injuries", QuestChallenges.HeroInjuries)]
+        // Bug hunt 2026-11-28 (run 8): the missions' name for it (Campaign Builder 2.1.0) - 9 of 16 AoF: Quest
+        // mission sweep games stopped at start with "Unknown --challenges entry 'awareness'".
+        [TestCase("awareness", QuestChallenges.IncreasedAlertness)]
+        [TestCase("Awareness", QuestChallenges.IncreasedAlertness)]
         public void DocumentedShortNames_AllMatch(string raw, string expected)
         {
             Assert.That(QuestChallenges.MatchCliName(raw), Is.EqualTo(expected));

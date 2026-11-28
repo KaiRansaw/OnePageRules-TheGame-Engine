@@ -132,7 +132,7 @@ namespace FDG.Stages
             GameProgressUtilities.SetQuestProgress(context.GameDataStore, q);
             HordePlacement.Revive(unit);
             ReserveRules.PlaceInReserve(unit);
-            context.Log($"Star Quest: {unit.Name} has Ambush - it arrives in {d} round{(d == 1 ? "" : "s")}, near the AI Goal.");
+            context.Log($"{GameSystemInfo.QuestName(context.Settings.GameSystem)}: {unit.Name} has Ambush - it arrives in {d} round{(d == 1 ? "" : "s")}, near the AI Goal.");
             return true;
         }
 
@@ -265,6 +265,9 @@ namespace FDG.Stages
         {
             string key = raw.Replace("-", "").Replace(" ", "").ToLowerInvariant();
             if (key.Length == 0) return null;
+            // The Campaign Builders 2.1.0 call this challenge Awareness in a mission (the Horde book's name is
+            // Increased Alertness), so a scripted mission run can name it either way.
+            if ("awareness".StartsWith(key, StringComparison.Ordinal) && key.Length >= 3) return IncreasedAlertness;
             string? full = AllChallenges.FirstOrDefault(c => c.Replace(" ", "").ToLowerInvariant().StartsWith(key, StringComparison.Ordinal));
             return full ?? AllChallenges.FirstOrDefault(c => c.Split(' ', StringSplitOptions.RemoveEmptyEntries)
                 .Any(w => w.ToLowerInvariant().StartsWith(key, StringComparison.Ordinal)));
@@ -332,7 +335,7 @@ namespace FDG.Stages
             {
                 string extras = string.Join(", ", new[] { q.AlertLevel, q.TimeOfDay, q.Weather }.Where(s => s.Length > 0));
                 string names = string.Join(", ", picked.Select(c => Label(c, horde)));
-                context.Log($"Star Quest: optional challenges - {names}" + (extras.Length > 0 ? $" ({extras})." : "."));
+                context.Log($"{GameSystemInfo.QuestName(context.Settings.GameSystem)}: optional challenges - {names}" + (extras.Length > 0 ? $" ({extras})." : "."));
                 await context.Announce("Challenges: " + names + (extras.Length > 0 ? $" - {extras}" : ""),
                     new TextColor(255, 150, 90, 255), EBannerTier.Notice);
             }
@@ -349,7 +352,7 @@ namespace FDG.Stages
             if (values.Contains(pick)) return pick;
             int r = HordePlacement.RollD6(context);
             string result = roll(r);
-            context.Log($"Star Quest: {what} - rolled {r}: {result}.");
+            context.Log($"{GameSystemInfo.QuestName(context.Settings.GameSystem)}: {what} - rolled {r}: {result}.");
             return result;
         }
 
@@ -362,7 +365,7 @@ namespace FDG.Stages
             if (level != "Full Assault" && level != "Alarmed") return 0;
             int roll = HordePlacement.RollD6(context);
             bool extra = level == "Full Assault" ? roll <= 2 : roll == 1;
-            if (extra) context.Log($"Star Quest: {level} - rolled {roll}, alertness +1 more.");
+            if (extra) context.Log($"{GameSystemInfo.QuestName(context.Settings.GameSystem)}: {level} - rolled {roll}, alertness +1 more.");
             return extra ? 1 : 0;
         }
 
@@ -599,8 +602,8 @@ namespace FDG.Stages
                     case 23: QuestTreasure.AddCondition(hero, QuestTreasure.Afflicted); break;
                     case 26: QuestTreasure.AddCondition(hero, QuestTreasure.Diseased); break;
                     case 14: await CasualtyPresentation.ApplyUnitWounds(context, hero, d3); break;
-                    case 21: await QuestActions.DealHits(context, hero, hero, d3, 0, "Explosive Trap"); break;
-                    case 22: await QuestActions.SpendPower(context, hero, d3, "Alien Shriek"); break;
+                    case 21: await QuestActions.DealHits(context, hero, hero, d3, 0, EventName(21, context.Settings.GameSystem)); break;
+                    case 22: await QuestActions.SpendPower(context, hero, d3, EventName(22, context.Settings.GameSystem)); break;
                     case 24: if (Binding(context, hero) is { } hb) MoraleUtilities.ApplyShaken(hb); break;
                     case 45: QuestActions.RestorePower(hero, d3); break;
                     case 61:
@@ -632,7 +635,7 @@ namespace FDG.Stages
             {
                 case 43:
                     var spots = Enumerable.Range(0, d3).Select(i => (1 + (q.EventQuarter - 1 + i) % 4, false)).ToList();
-                    QuestTreasure.PlaceTokensAt(context, spots, "Treasure Holopad");
+                    QuestTreasure.PlaceTokensAt(context, spots, EventName(43, context.Settings.GameSystem));
                     break;
                 case 46:
                     var enemies = StarQuestHordeRules.Enemies(context).Where(e => e.GetIsAlive() && e.GetIsOnBattlefield()).ToList();
