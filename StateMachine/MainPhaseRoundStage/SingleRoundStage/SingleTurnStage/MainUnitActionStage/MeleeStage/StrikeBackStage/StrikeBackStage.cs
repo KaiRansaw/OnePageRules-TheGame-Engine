@@ -25,10 +25,22 @@ namespace FDG.Stages
             await base.Enter(context);
         }
 
-        protected override ICombatActionContext GetNewChildContext(ICombatActionContext contextSelf)
+        protected override ICombatActionContext GetNewChildContext(ICombatActionContext contextSelf) => SecondSwing(contextSelf);
+
+        /// <summary>
+        /// The context for the second unit's swing. Usually the defenders striking back - not charging. But after a
+        /// Counter swap (the Counter unit "strikes first ... when charged") the second swing is the CHARGER's own attack,
+        /// and it is still a charge: charge-only rules (Furious, Piercing Charge, Thrust, Lance...) apply to it as they
+        /// would without the Counter. Bug hunt 2026-11-28: they never fired for a unit charging into Counter.
+        /// </summary>
+        public static CombatActionContext SecondSwing(ICombatActionContext contextSelf)
         {
-            CombatActionContext meleeContext = new CombatActionContext(contextSelf.GameContext,
-                contextSelf.DefendingUnit, isMelee: true);
+            bool chargerSwings = contextSelf.ChargingUnit is { } charger && ReferenceEquals(charger, contextSelf.DefendingUnit);
+            CombatActionContext meleeContext = chargerSwings
+                ? new CombatActionContext(contextSelf.GameContext, contextSelf.DefendingUnit, isMelee: true,
+                    attackerMoved: contextSelf.AttackerMoved, isCharging: true,
+                    activationContext: (contextSelf as CombatActionContext)?.ActivationContext)
+                : new CombatActionContext(contextSelf.GameContext, contextSelf.DefendingUnit, isMelee: true);
             meleeContext.SetDefender(contextSelf.AttackingUnit); //Purposefully reversed.
 
             // #017: only the defending models within melee range may strike back. The roles are reversed

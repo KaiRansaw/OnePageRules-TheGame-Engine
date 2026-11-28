@@ -145,6 +145,31 @@ namespace FDG.Tests
                 "the charger's swing is announced instead");
         }
 
+        // Bug hunt (GF: Firefight, 2026-11-28): after Counter's first strike the charger's own swing ran through the
+        // strike-back path as "not charging", so its charge-only rules never fired (played: Fanatic Sisters charging a
+        // Counter Berserker lost Piercing Charge). The swing is still the charge.
+        [Test]
+        public async Task AfterCounter_TheChargersSwing_IsStillACharge()
+        {
+            DataBinding<UnitData> charger = MakeUnit(modelCount: 3);
+            DataBinding<UnitData> defender = MakeUnit(modelCount: 5);
+            AttachCounter(defender);
+            var context = await RunStage(charger, defender);
+
+            CombatActionContext swing = StrikeBackStage.SecondSwing(context);
+            Assert.That(swing.AttackingUnit.GetValue(), Is.SameAs(charger.GetValue()));
+            Assert.That(swing.DefendingUnit.GetValue(), Is.SameAs(defender.GetValue()));
+            Assert.That(swing.ChargingUnit?.GetValue(), Is.SameAs(charger.GetValue()), "the charger's attack is its charge");
+
+            // Without Counter the second swing is a real strike back - not a charge.
+            DataBinding<UnitData> charger2 = MakeUnit(modelCount: 3);
+            DataBinding<UnitData> defender2 = MakeUnit(modelCount: 5);
+            var plain = await RunStage(charger2, defender2);
+            CombatActionContext strikeBack = StrikeBackStage.SecondSwing(plain);
+            Assert.That(strikeBack.AttackingUnit.GetValue(), Is.SameAs(defender2.GetValue()));
+            Assert.That(strikeBack.ChargingUnit, Is.Null, "striking back is not charging");
+        }
+
         [Test]
         public async Task WithoutCounter_DefenderIsStillAskedToStrikeBack()
         {
