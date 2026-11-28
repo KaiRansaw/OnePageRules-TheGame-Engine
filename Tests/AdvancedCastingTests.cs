@@ -306,6 +306,49 @@ namespace FDG.Tests
             Assert.That(AdvancedCasting.PoolDice(_store, _me), Is.EqualTo(10), "Drained: 2 x 2 more");
         }
 
+        // Bug hunt 2026-11-28 (GF Horde): a Caster Group unit (High Elf Fleets' Acolytes: "Pick one model with this rule in
+        // this unit to have Caster(X), where X is the total number of models with this rule in this unit") read as caster
+        // level 0 - no Spell Book was rolled for it, every spell counted as in its book (7+ on 2D6 for all of them), and
+        // it didn't count as a caster for the Magic Pools cap.
+        private static SpecialRuleDefinition CasterGroup() => new("Caster Group",
+            new[] { new HookEntry(EHookID.Lifecycle_OnCapabilityQuery, new Condition.Always(), new Effect.EnableCasting(), ELifetime.UntilEndOfGame) },
+            Array.Empty<ActivatedAbility>());
+
+        private UnitData CasterGroupUnit(PlayerID owner, int carriers, int others, IReadOnlyList<RuntimeSpell>? spells = null)
+        {
+            UnitData unit = Unit(owner, new Position(10f, 10f), carriers + others, spells: spells);
+            foreach (IModel model in unit.Models.Take(carriers))
+                ((ModelData)model).AttachRuleDefinition(new ResolvedRule("Caster Group", CasterGroup(), Array.Empty<RuleArgument>()));
+            return unit;
+        }
+
+        [Test]
+        public async Task CasterGroup_IsCasterX_ForItsLivingCarriers_AndRollsASpellBook()
+        {
+            Build(EGameSystem.GrimdarkFuture, EAdvancedRules.SpellBooks | EAdvancedRules.TwoD6Casting, 1, 2, 3, 4);
+            UnitData acolytes = CasterGroupUnit(_me, carriers: 3, others: 2, spells: SixSpells);
+            Assert.That(AdvancedCasting.CasterLevel(acolytes), Is.EqualTo(3));
+
+            await AdvancedCasting.Settle(_context);
+            Assert.That(_asked, Has.Count.EqualTo(1), "a Caster(3): rolls 4, keeps 3");
+            Assert.That(State.Books[AdvancedCasting.Id(acolytes)], Has.Count.EqualTo(3));
+            string outside = SixSpells.Select(sp => sp.Name).First(n => !State.Books[AdvancedCasting.Id(acolytes)].Contains(n));
+            Assert.That(AdvancedCasting.BaseNeeded(_context, acolytes, outside, 4), Is.EqualTo(AdvancedCasting.TwoD6OffBook));
+
+            ((ModelData)acolytes.Models.First()).DealWounds(1);
+            Assert.That(AdvancedCasting.CasterLevel(acolytes), Is.EqualTo(2), "living carriers only");
+        }
+
+        [Test]
+        public void CasterGroup_CountsAsACaster_ForTheMagicPoolsCap()
+        {
+            Build(EGameSystem.GrimdarkFuture, EAdvancedRules.MagicPools);
+            CasterGroupUnit(_me, carriers: 2, others: 0);
+            AdvancedCasting.AddPool(_context, _me, 9);
+            AdvancedCasting.RoundEnd(_context);
+            Assert.That(AdvancedCasting.PoolDice(_store, _me), Is.EqualTo(6), "one caster: kept down to 6, not 0");
+        }
+
         [Test]
         public void MagicPools_RoundEnd_DiscardsDownToSixPerCaster()
         {

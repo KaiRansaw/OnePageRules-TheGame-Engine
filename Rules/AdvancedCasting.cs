@@ -192,7 +192,9 @@ namespace FDG
 
         // ---------------------------------------------------------------- caster level
 
-        /// <summary>X in the unit's Caster(X) - its own rule, or a joined hero's model's. 0 when it has none.</summary>
+        /// <summary>X in the unit's Caster(X) - its own rule, or a joined hero's model's. A Caster Group unit ("Pick one
+        /// model with this rule in this unit to have Caster(X), where X is the total number of models with this rule in
+        /// this unit") counts its living carriers, as its spell tokens do. 0 when it has none.</summary>
         public static int CasterLevel(IUnit unit)
         {
             int own = RatingOf(unit.RuleDefinitions);
@@ -203,8 +205,15 @@ namespace FDG
                 int r = RatingOf(model.RuleDefinitions);
                 if (r > 0) return r;
             }
-            return 0;
+            // Bug hunt 2026-11-28 (GF Horde): a Caster Group unit (High Elf Fleets' Acolytes) got no Spell Book, cast every
+            // spell as if it were in its book, and didn't count as a caster for the Magic Pools cap.
+            bool unitWide = HasCasterGroup(unit.RuleDefinitions);
+            return unit.Models.Count(m => m.GetIsAlive() && (unitWide || HasCasterGroup(m.RuleDefinitions)));
         }
+
+        private static bool HasCasterGroup(IEnumerable<ResolvedRule> rules) =>
+            rules.Any(rule => string.Equals(rule.Definition.Name, "Caster Group", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(rule.RequestedName, "Caster Group", StringComparison.OrdinalIgnoreCase));
 
         private static int RatingOf(IEnumerable<ResolvedRule> rules)
         {
