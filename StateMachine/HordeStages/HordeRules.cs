@@ -169,7 +169,7 @@ namespace FDG.StateMachine
             DeploymentRadiusInches = skirmish ? 6f : 9f;
             ShopRangeInches = skirmish ? 6f : 9f;
             PointsPerSeizedObjective = skirmish ? 30 : 40;
-            PriorityObjectiveBonus = skirmish ? 15 : 20;
+            PriorityObjectiveBonus = PriorityBonusFor(system);
             // #416: the skirmish Horde books have only TWO XP tiers. GF and AoF list
             //   +3 XP: Killed a unit / +5 XP: Killed a Hero unit / +8 XP: Killed a Hero and its unit
             // and GFF and AoFS list the first two and stop - there is no "Hero and its unit" line in
@@ -179,6 +179,9 @@ namespace FDG.StateMachine
             FDG.Stages.HordePlacement.CrowdedRadiiInches = skirmish
                 ? new[] { 6f, 9f, 12f, 15f } : new[] { 9f, 12f, 15f, 18f };
         }
+
+        /// <summary>The priority objective's bonus in this game: +20 (GF / AoF), +15 (GF: Firefight / AoF: Skirmish).</summary>
+        public static int PriorityBonusFor(EGameSystem system) => GameSystemInfo.IsSkirmish(system) ? 15 : 20;
 
         public static bool IsRewardRound(int round) =>
             round >= 1 && round <= GameWideConstants.HORDE_NUMBER_OF_ROUNDS

@@ -300,6 +300,17 @@ namespace FDG.Stages
         /// A 6 on the priority roll: the defenders choose the priority objective from
         /// <paramref name="eligible"/>, with <see cref="DefendersPickPriority"/>'s pick on top as the suggestion.
         /// </summary>
+        /// <summary>
+        /// What holding the priority objective pays, for the priority pick's hovers (bug hunt 2026-11-28: they said "at
+        /// the end of a wave is worth 20 extra points" in every Horde game). Horde Mode v3.6.0: "at the end of rounds 3,
+        /// 6, 9, and 12 ... 40pts for each seized objective, plus 20pts if the defenders seized the priority objective"
+        /// (GF / AoF), 30 and 15 (GF: Firefight / AoF: Skirmish). Quest Horde pays the party XP instead.
+        /// </summary>
+        public static string PriorityWorth(GameSettings settings) =>
+            GameSystemInfo.IsQuestMode(settings.GameMode)
+                ? "at the end of a wave is worth +1 XP for each objective the heroes hold, times the wave number."
+                : $"at the end of rounds 3, 6, 9 and 12 is worth {HordeRules.PriorityBonusFor(settings.GameSystem)} extra points.";
+
         public static async Task<int> AskDefendersForPriority(IGameContext gameContext, IReadOnlyList<int> eligible)
         {
             int suggested = DefendersPickPriority(gameContext.TableState, eligible);
@@ -313,14 +324,14 @@ namespace FDG.Stages
             var numbers = eligible.OrderBy(n => n != suggested).ThenBy(n => n).ToList();
             var labels = new List<string>();
             var descriptions = new Dictionary<string, string>();
+            string worth = PriorityWorth(gameContext.Settings);
             foreach (int n in numbers)
             {
                 string label = $"Objective {n}" + (n == suggested ? " - suggested" : "");
                 labels.Add(label);
                 descriptions[label] = defenders.Count == 0 || !positions.TryGetValue(n, out Position at)
-                    ? "Holding the priority objective at the end of a wave is worth 20 extra points."
-                    : $"Your nearest model is {defenders.Min(p => Position.GetDistance2D(p, at)):0}\" away. " +
-                      "Holding it at the end of a wave is worth 20 extra points.";
+                    ? $"Holding the priority objective {worth}"
+                    : $"Your nearest model is {defenders.Min(p => Position.GetDistance2D(p, at)):0}\" away. Holding it {worth}";
             }
 
             var request = new StringSelectionRequest(chooser.Value,
