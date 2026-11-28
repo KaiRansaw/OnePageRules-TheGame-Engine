@@ -394,14 +394,14 @@ namespace FDG
         {
             unit.Tokens.RemoveTokens(TokenType.SuppressionBoost, unit.Tokens.GetTokenCount(TokenType.SuppressionBoost));
             if (!IsOn(c, EAdvancedRules.Suppression)) return;
-            if (unit.Models.Any(m => m.GetIsAlive() && HasHeroRule(m)))
+            if (FDG.Missions.MissionCardGame.UnitHasHero(unit))
             {
                 foreach (IUnit friend in c.TableState.Units.Objects.Where(u => u.GetIsAlive() && u.PlayerID.Equals(unit.PlayerID)
                              && Markers(u) > 0 && (ReferenceEquals(u, unit) || u.ID.Equals(unit.ID)
                                  || UnitCompareUtilities.MinDistanceBetweenUnits(unit, u, out _, out _, includeVertical: true) <= 12f + 0.001f)))
                 {
                     friend.Tokens.RemoveTokens(TokenType.SuppressionMarker, 1);
-                    c.Log($"Suppression: {unit.Name}'s Hero lifts a marker from {friend.Name} ({Markers(friend)} left).");
+                    c.Log($"Suppression: {unit.Name} (Hero) lifts a marker from {(friend.ID.Equals(unit.ID) ? "itself" : friend.Name)} ({Markers(friend)} left).");
                 }
             }
             int n = Markers(unit);
@@ -422,8 +422,6 @@ namespace FDG
             c.Log($"Suppression: {unit.Name} takes {n} test{(n == 1 ? "" : "s")} and removes {removed} marker{(removed == 1 ? "" : "s")} ({Markers(unit)} left).");
         }
 
-        private static bool HasHeroRule(IModel model) =>
-            model.RuleDefinitions.Any(r => r.RequestedName == "Hero");
 
         internal static DataBinding<UnitData>? BindingOf(IGameContext c, IUnit unit)
         {

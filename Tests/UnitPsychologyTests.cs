@@ -145,6 +145,35 @@ namespace FDG.Tests
             Assert.That(UnitPsychology.Markers(near), Is.EqualTo(0), "Rest removes all markers at the end of the round");
         }
 
+        /// <summary>
+        /// Bug hunt (GF: Firefight, 2026-11-28): "When a Hero is activated, you may remove 1 suppression marker from the
+        /// Hero and their unit, and from all other friendly units within 12"" (GFF p44, GF p47; AoF / AoFS exhaustion the
+        /// same). A Hero fielded on its own carries the Hero rule on its unit, not its model, and the lift only looked at
+        /// model rules - so in play no Hero ever lifted a marker.
+        /// </summary>
+        [Test]
+        public async Task Suppression_AHeroOnItsOwn_LiftsAMarkerFromItselfAndFriendsWithin12()
+        {
+            Build(EAdvancedRules.Suppression, die: 1); // every Morale Test fails, so only the Hero's lift can remove one
+            UnitData hero = Unit(_me, new Position(10f, 10f), 100, models: 1);
+            hero.AttachRuleDefinition(new FDG.Rules.Dispatch.ResolvedRule("Hero", FDG.Rules.Dispatch.CoreRuleCatalog.Hero));
+            UnitData near = Unit(_me, new Position(10f, 20f), 100);
+            UnitData far = Unit(_me, new Position(10f, 30f), 100);
+            UnitData enemy = Unit(_them, new Position(14f, 10f), 100);
+            foreach (UnitData u in new[] { hero, near, far, enemy }) UnitPsychology.AddMarker(_context, u, "test");
+
+            await UnitPsychology.OnActivationStart(_context, hero);
+
+            Assert.That(UnitPsychology.Markers(hero), Is.EqualTo(0), "the Hero lifts its own marker");
+            Assert.That(UnitPsychology.Markers(near), Is.EqualTo(0), "a friendly unit within 12\"");
+            Assert.That(UnitPsychology.Markers(far), Is.EqualTo(1), "over 12\" away");
+            Assert.That(UnitPsychology.Markers(enemy), Is.EqualTo(1), "only friendly units");
+
+            // A unit without a Hero lifts nothing - it only tests (and fails on the 1).
+            await UnitPsychology.OnActivationStart(_context, far);
+            Assert.That(UnitPsychology.Markers(far), Is.EqualTo(1));
+        }
+
         [Test]
         public void Suppression_Off_GivesNoMarkers()
         {
