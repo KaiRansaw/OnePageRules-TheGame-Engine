@@ -193,8 +193,10 @@ public abstract record RuleOperation
             else foreach (var (model, copy, dice) in PerModel) sink.AddModelIgnoreDice(model, copy, dice, SuccessThreshold);
         }
 
+        // Bug hunt 2026-11-29: this read "rolled 9 dice" for a 9-model unit taking 2 hits, when the book caps the roll at
+        // "up to as many dice as hits taken" (2 rolled - see RollToHitStage's Parry step, which logs the real roll).
         public override string Describe() =>
-            $"rolled {Dice} dice to ignore hits on {SuccessThreshold}+";
+            $"gives up to {Dice:0.##} {(Dice.ToString("0.##") == "1" ? "die" : "dice")} (no more than the hits taken) to ignore hits on {SuccessThreshold}+";
     }
 
     public sealed record InsertExtraHits(float Count) : SinkOperation<IHitInjectionSink>

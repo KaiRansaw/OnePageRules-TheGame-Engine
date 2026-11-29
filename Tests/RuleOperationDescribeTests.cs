@@ -170,6 +170,9 @@ namespace FDG.Tests
                 "passed a failed morale test, self-wounding on rolls of 1 or less");
 
             yield return Case(new RuleOperation.ChargeImpactHits(3), "rolled 3 impact dice on the charge");
+            // Parry: the per-model pool is a cap - the roll is "up to as many dice as hits taken" (bug hunt 2026-11-29).
+            yield return Case(new RuleOperation.IgnoreHitsOnRoll(9f, 6),
+                "gives up to 9 dice (no more than the hits taken) to ignore hits on 6+");
             yield return Case(new RuleOperation.ChargeImpactHits(3, ArmorPenetration: 1),
                 "rolled 3 impact dice on the charge at AP(1)");
             yield return Case(new RuleOperation.ChargeImpactHits(1), "rolled 1 impact die on the charge");

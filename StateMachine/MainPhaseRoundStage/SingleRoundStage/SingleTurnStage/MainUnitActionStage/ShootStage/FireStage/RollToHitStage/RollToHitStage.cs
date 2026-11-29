@@ -364,12 +364,10 @@ namespace FDG.Stages
                             category: ERollBeatCategory.Defense,
                             context: $"{defender.Name} parries {attacker.Name}"));
 
-                    if (cancelled > 0f)
-                    {
-                        RemoveHitsWorstFirst(results, cancelled, rollToHitResults);
-                        GameContext.Log($"{defender.Name} parried {cancelled} of {hitsTaken} hit(s) " +
-                            $"({diceToRoll} dice at {hitIgnore.SuccessThreshold}+).");
-                    }
+                    if (cancelled > 0f) RemoveHitsWorstFirst(results, cancelled, rollToHitResults);
+                    // Logged every time, so the report shows the dice actually rolled (not only when one landed).
+                    GameContext.Log($"{defender.Name} parried {cancelled} of {hitsTaken} hit(s) " +
+                        $"({diceToRoll} {(diceToRoll == 1 ? "die" : "dice")} at {hitIgnore.SuccessThreshold}+).");
                 }
             }
 
