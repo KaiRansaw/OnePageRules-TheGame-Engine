@@ -74,9 +74,7 @@ namespace FDG.Stages
         internal static async Task SettleBeforeTheGame(IGameContext c)
         {
             await CommandPoints.Settle(c);
-            await AdvancedCasting.Settle(c);
-            await LivingSpells.Settle(c);
-            await RelicWargear.Settle(c);
+            await AdvancedCasting.SettleBeforeTheGame(c); // items first: a Wizarding Hat makes a caster that needs a book
         }
 
         private sealed record PlacedUnit(UnitData Unit, List<PlacedObjectEntry<ModelData>> Placements);

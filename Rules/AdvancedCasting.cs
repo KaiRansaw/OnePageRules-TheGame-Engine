@@ -197,14 +197,18 @@ namespace FDG
         /// this unit") counts its living carriers, as its spell tokens do. 0 when it has none.</summary>
         public static int CasterLevel(IUnit unit)
         {
+            // Bug hunt 2026-11-29 (AoF): Caster(X) stacks ("unless it is a rule with (X) in its name"), so a Hero with
+            // Caster(2) and a Wizarding Hat / Psychic Harness ("The Hero gets Caster(+1)") is Caster(3). The item's
+            // rule sits beside the Hero's own - on the unit for a Hero on its own, on the model for a joined one - so
+            // the unit's own rules and the caster model's rules are added together.
             int own = RatingOf(unit.RuleDefinitions);
-            if (own > 0) return own;
             foreach (IModel model in unit.Models)
             {
                 if (!model.GetIsAlive()) continue;
                 int r = RatingOf(model.RuleDefinitions);
-                if (r > 0) return r;
+                if (r > 0) return own + r;
             }
+            if (own > 0) return own;
             // Bug hunt 2026-11-28 (GF Horde): a Caster Group unit (High Elf Fleets' Acolytes) got no Spell Book, cast every
             // spell as if it were in its book, and didn't count as a caster for the Magic Pools cap.
             bool unitWide = HasCasterGroup(unit.RuleDefinitions);
@@ -217,13 +221,14 @@ namespace FDG
 
         private static int RatingOf(IEnumerable<ResolvedRule> rules)
         {
+            int total = 0;
             foreach (ResolvedRule rule in rules)
             {
                 bool isCaster = string.Equals(rule.Definition.Name, "Caster", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(rule.RequestedName, "Caster", StringComparison.OrdinalIgnoreCase);
-                if (isCaster && rule.Arguments.Count > 0 && rule.Arguments[0] is RuleArgument.Int rating) return rating.Value;
+                if (isCaster && rule.Arguments.Count > 0 && rule.Arguments[0] is RuleArgument.Int rating) total += rating.Value;
             }
-            return 0;
+            return total;
         }
 
         /// <summary>Caster levels Drained has taken from this unit.</summary>
@@ -303,6 +308,21 @@ namespace FDG
 
         /// <summary>Before deployment: each caster rolls X+1 different spells from its army's list, and its owner picks X
         /// (asked which one to leave out). Bots leave out the dearest.</summary>
+        /// <summary>
+        /// Everything from the Advanced Casting chapter that is settled "before the game begins", in the order that works:
+        /// Relic Wargear / Magic Items first, because a Wizarding Hat / Psychic Harness ("The Hero gets Caster(+1)") can
+        /// make a caster, and every caster rolls its Spell Book (bug hunt 2026-11-29: a hatted Hero got no book, so with
+        /// 2D6 Casting / Magic Pools all its spells needed 10+ / 6+); then Spell Books, then Living Spells. Returns true when
+        /// a Ranger's Standard gave a unit Scout (the caller defers it to the Scout pass).
+        /// </summary>
+        public static async Task<bool> SettleBeforeTheGame(IGameContext c)
+        {
+            bool scouts = await RelicWargear.Settle(c);
+            await Settle(c);
+            await LivingSpells.Settle(c);
+            return scouts;
+        }
+
         public static async Task Settle(IGameContext c)
         {
             if (!BooksOn(c)) return;

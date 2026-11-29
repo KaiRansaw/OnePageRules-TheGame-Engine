@@ -46,12 +46,10 @@ namespace FDG.Stages
                 // Command Points: the playstyle and each player's doctrine are settled "before the game begins".
                 await CommandPoints.Settle(GameContext);
                 await PoliticalIntrigue.Settle(GameContext);
-                // Advanced Casting - Spell Books: "before the game begins", each caster's book.
-                await AdvancedCasting.Settle(GameContext);
-                // Advanced Casting - Living Spells: each army's spell from each category.
-                await LivingSpells.Settle(GameContext);
-                // Advanced Casting - Relic Wargear: each Hero's item; a Ranger's Standard Scout then waits for the Scout pass.
-                if (await RelicWargear.Settle(GameContext)) context.DeferNewScouts();
+                // Advanced Casting: Relic Wargear / Magic Items (a Ranger's Standard Scout then waits for the Scout pass),
+                // then each caster's Spell Book (a Wizarding Hat makes a caster), then Living Spells.
+                bool rangerScouts = await AdvancedCasting.SettleBeforeTheGame(GameContext);
+                if (rangerScouts) context.DeferNewScouts();
                 // Fog of War - Escalating Battles: each player picks the detachment that deploys now.
                 await FogOfWar.OpeningDetachments(GameContext, context);
                 context.HasStarted = true;

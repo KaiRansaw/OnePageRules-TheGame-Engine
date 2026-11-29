@@ -57,12 +57,12 @@ namespace FDG.Tests
             public void SendPlayerMessage(string sendingPlayerName, EChatMessageType messageType, string message) { }
         }
 
-        private void Build(EGameSystem system, int method, IDiceRoller? dice = null, bool lobby = true)
+        private void Build(EGameSystem system, int method, IDiceRoller? dice = null, bool lobby = true, EAdvancedRules extra = EAdvancedRules.None)
         {
             _store = GameDataStore.GameDataStoreBuilder.GetDefault();
             GameSettings settings = GameSettings.GetDefault();
             settings.GameSystem = system;
-            settings.AdvancedRules = lobby ? RelicWargear.WithPick(EAdvancedRules.RelicWargear, method) : EAdvancedRules.None;
+            settings.AdvancedRules = (lobby ? RelicWargear.WithPick(EAdvancedRules.RelicWargear, method) : EAdvancedRules.None) | extra;
             _asked.Clear();
             _yesNo.Clear();
             _answer = null;
@@ -366,6 +366,38 @@ namespace FDG.Tests
             Assert.That(b.GetValue().RuleDefinitions.Any(r => r.Definition.Name == "Flying"));
             Assert.That(c.GetValue().Models[0].Weapons.All(w => w.RuleDefinitions.Any(r => r.Definition.Name == RelicRuleCatalog.TricksterName)));
             Assert.That(RelicWargear.PassesOnTwo(d.GetValue()), "the Standard of Discipline's grant");
+        }
+
+        /// <summary>
+        /// Bug hunt (AoF army vs army, 2026-11-29): Spell Books were settled before the Magic Items, so a Hero given the
+        /// Wizarding Hat ("The Hero gets Caster(+1)") became a caster with no Spell Book - every spell it cast was "not part
+        /// of its book" (10+ on 2D6, 6+ with Magic Pools). Played: "Player 2 (AI)'s Berserker Lord takes the Wizarding
+        /// Hat", then no "Spell Books:" line for it. And Caster(X) stacks, so a Caster(2) with the hat is Caster(3).
+        /// </summary>
+        [Test]
+        public async Task WizardingHat_MakesACaster_ThatRollsItsSpellBook_AndStacksOnCasterX()
+        {
+            Build(EGameSystem.AgeOfFantasy, RelicWargear.Free, extra: EAdvancedRules.SpellBooks);
+            Seats();
+            var lord = Unit(_me, new Position(10, 10), 1, "Berserker Lord", hero: true, weapons: Blade());
+            var mage = Unit(_them, new Position(40, 10), 1, "Mage", hero: true, casterLevel: 2, weapons: Blade());
+            // What the hat does on a Hero on its own (RelicWargear.Apply): a second Caster rule, Caster(1), on its unit.
+            mage.GetValue().AttachRuleDefinition(new ResolvedRule("Caster", CoreRuleCatalog.Caster, new RuleArgument[] { new RuleArgument.Int(1) }));
+            RuntimeSpell Spell(string name, int cost) => new RuntimeSpell(
+                new SpellDefinition(name, cost, new TargetSelector(18f, 1, 1, ETargetAffinity.Self, RequireLineOfSight: false),
+                    new Effect.AddRule("Furious", ELifetime.NextTrigger)), Array.Empty<ResolvedRule>());
+            var six = new[] { Spell("One", 1), Spell("Two", 2), Spell("Three", 3), Spell("Four", 1), Spell("Five", 2), Spell("Six", 3) };
+            foreach (ArmyData army in _store.GetAllValues<ArmyData>()) army.SetSpells(six);
+            _answer = q => q.DisplayName == "Magic Items" && q.TargetPlayerID == _me ? "Wizarding Hat" : q.Recommended!;
+
+            await AdvancedCasting.SettleBeforeTheGame(_context);
+
+            Assert.That(AdvancedCasting.CasterLevel(lord.GetValue()), Is.EqualTo(1), "Caster(+1) on a Hero with no Caster");
+            Assert.That(AdvancedCasting.CasterLevel(mage.GetValue()), Is.EqualTo(3), "Caster(2) + Caster(+1)");
+            AdvancedCastingState state = AdvancedCasting.State(_store)!;
+            Assert.That(state.Books.ContainsKey(AdvancedCasting.Id(lord.GetValue())), "the hatted Hero rolls a Spell Book");
+            Assert.That(state.Books[AdvancedCasting.Id(lord.GetValue())], Has.Count.EqualTo(1));
+            Assert.That(state.Books[AdvancedCasting.Id(mage.GetValue())], Has.Count.EqualTo(3));
         }
 
         // ================================================================= weapons, through the real stages
