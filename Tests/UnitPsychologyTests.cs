@@ -174,6 +174,44 @@ namespace FDG.Tests
             Assert.That(UnitPsychology.Markers(far), Is.EqualTo(1));
         }
 
+        /// <summary>
+        /// Bug hunt (AoF army vs army, 2026-11-29): Age of Fantasy and AoF: Skirmish print this rule as "Exhaustion" with
+        /// "exhaustion markers" (AoF p47, AoFS p44); GF and Firefight call it "Suppression". Every game showed GF's name,
+        /// and the lobby hover was our summary, not the book's text.
+        /// </summary>
+        [TestCase(EGameSystem.AgeOfFantasy, "Exhaustion", "from the Hero and their unit, and")]
+        [TestCase(EGameSystem.AoFSkirmish, "Exhaustion", "from the Hero, and from all other")]
+        [TestCase(EGameSystem.GrimdarkFuture, "Suppression", "from the Hero and their unit, and")]
+        [TestCase(EGameSystem.GFFirefight, "Suppression", "from the Hero, and from all other")]
+        public void Suppression_IsNamedAndWordedAsThisGamesBookPrintsIt(EGameSystem system, string name, string heroClause)
+        {
+            var options = AdvancedRules.In(AdvancedRules.UnitPsychologyChapter, system).Where(o => o.Flag == EAdvancedRules.Suppression).ToList();
+            Assert.That(options, Has.Count.EqualTo(1), "one entry per game");
+            Assert.That(options[0].Name, Is.EqualTo(name));
+            string word = name.ToLowerInvariant();
+            Assert.That(options[0].BookText, Does.StartWith($"Units get 1 {word} marker when one of the following things happens during the game:"));
+            Assert.That(options[0].BookText, Does.Contain(heroClause));
+            Assert.That(options[0].BookText, Does.Not.Contain(name == "Exhaustion" ? "suppression" : "exhaustion"));
+
+            // The battle report and the prompt use the same word.
+            var log = new RecordingTextOutput();
+            _store = GameDataStore.GameDataStoreBuilder.GetDefault();
+            GameSettings settings = GameSettings.GetDefault();
+            settings.GameSystem = system;
+            settings.AdvancedRules = EAdvancedRules.Suppression;
+            _context = new TestGameContext(_store, new FixedDiceRoller(4), settings: settings, textOutput: log);
+            _me = new PlayerID(Guid.NewGuid());
+            _store.Create(new TeamData(1, new List<PlayerID> { _me }));
+            UnitData unit = Unit(_me, new Position(10f, 10f), 100);
+            UnitPsychology.AddMarker(_context, unit, "fought in melee");
+            UnitPsychology.Rested(_context, unit);
+            var lines = log.Entries.Select(e => e.Message).ToList();
+            Assert.That(lines, Has.Some.StartsWith($"{name}: {unit.Name} gets a marker (fought in melee) - 1 now."));
+            Assert.That(lines, Has.Some.StartsWith($"{name}: {unit.Name} rests"));
+            Assert.That(ExtraActions.HitModifiers(unit, unit, isMelee: true, isSpell: false, 1f, settings).Select(m => m.Source),
+                Has.Member(name), "the to-hit breakdown names it too");
+        }
+
         [Test]
         public void Suppression_Off_GivesNoMarkers()
         {

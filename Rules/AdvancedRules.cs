@@ -99,8 +99,18 @@ namespace FDG
         {
             var list = new List<AdvancedRuleOption>();
             foreach ((string name, EAdvancedRules flag) in UnitPsychology.All)
-                list.Add(new AdvancedRuleOption(UnitPsychologyChapter, name, flag, FourGames,
-                    UnitPsychology.BookText(name), UnitPsychology.GameText(name)));
+            {
+                if (flag != EAdvancedRules.Suppression)
+                {
+                    list.Add(new AdvancedRuleOption(UnitPsychologyChapter, name, flag, FourGames,
+                        UnitPsychology.BookText(name), UnitPsychology.GameText(name)));
+                    continue;
+                }
+                // One entry per book: "Suppression" in GF / Firefight, "Exhaustion" in AoF / Skirmish, each with its text.
+                foreach (EGameSystem book in new[] { EGameSystem.GrimdarkFuture, EGameSystem.GFFirefight, EGameSystem.AgeOfFantasy, EGameSystem.AoFSkirmish })
+                    list.Add(new AdvancedRuleOption(UnitPsychologyChapter, UnitPsychology.SuppressionName(book), flag, s => s == book,
+                        UnitPsychology.SuppressionBookText(book), UnitPsychology.SuppressionGameText(book)));
+            }
             foreach ((string name, EAdvancedRules flag) in BrutalDamage.All)
                 list.Add(new AdvancedRuleOption(BrutalDamageChapter, name, flag, BrutalDamage.BooksHaveIt,
                     BrutalDamage.BookText(name), BrutalDamage.GameText(name)));

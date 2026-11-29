@@ -48,9 +48,53 @@ namespace FDG
             Frenzy => "When a unit fully destroys an enemy unit in melee or shooting, roll one die. On a 1, the unit is frenzied.\nWhen activated, frenzied units must either shoot at the closest available enemy (moving as needed to get as many of its models into range as possible), or must charge the closest enemy unit, and if neither is possible, then the unit ends its activation. Frenzied units stop being frenzied at the end of their activation.",
             Panic => "When a unit would be Shaken, roll one die. On a 1, the unit panics instead of being Shaken.\nWhen a unit that is panicking is activated, the opponent may control it for that activation, and then it stops panicking at the end of its activation.",
             Retreating => "At the end of an activation in which a unit has taken wounds from shooting, it must move X\" directly away from the shooting unit, where X is 1\" for each wound it took.\nWhen a unit is Shaken after losing a melee, it must move X\" directly away from the enemy unit it fought, where X is 2\" for each wound it took.\nIf a retreat move can't be completed because the unit would hit an obstacle or unit, then it takes D3 wounds and stops within 1\" of the obstacle or unit. If a retreat move would bring off the table, then it's removed from play as destroyed.",
-            Suppression => "Units get 1 suppression marker after they fought in melee, when a friendly unit within 6\" is destroyed or Routs after failing a Morale Test, or willingly to add +2\" to their Advance or +4\" to their Rush/Charge moves. There is no limit to how many markers a unit can have.\nFor each marker: -1\" Advance and -2\" Rush/Charge, -1 to hit rolls when shooting or in melee, -1 to Morale Test rolls.\nWhen a marker brings a unit to 3 or more, it must take a Morale Test, and if failed it is Shaken, even if it didn't take wounds.\nWhen a unit with markers is activated, it takes as many Morale Tests as markers on it (ignoring the -1 from suppression); each success removes one marker.\nUnits with markers may Rest by staying idle during their activation, which removes all markers at the end of the round (Shaken units resting also stop being Shaken).\nWhen a Hero is activated, remove 1 marker from the Hero and its unit, and from all other friendly units within 12\" (no rolls).",
+            Suppression => SuppressionBookText(EGameSystem.GrimdarkFuture),
             _ => "",
         };
+
+        /// <summary>
+        /// The fifth option's name in this game's book: GF and Firefight print "Suppression", Age of Fantasy and AoF:
+        /// Skirmish print the same rule as "Exhaustion" with "exhaustion markers" (AoF p47, AoFS p44). The flag is one
+        /// (<see cref="EAdvancedRules.Suppression"/>); only what the player reads changes.
+        /// </summary>
+        public static string SuppressionName(EGameSystem system) =>
+            system is EGameSystem.AgeOfFantasy or EGameSystem.AoFSkirmish ? Exhaustion : Suppression;
+
+        public const string Exhaustion = "Exhaustion";
+
+        private static string SuppressionName(IGameContext c) => SuppressionName(c.Settings.GameSystem);
+
+        /// <summary>The marker word in running text ("suppression" / "exhaustion").</summary>
+        private static string MarkerWord(IGameContext c) => SuppressionName(c).ToLowerInvariant();
+
+        /// <summary>
+        /// The book's own text for Suppression / Exhaustion, per book (bug hunt 2026-11-29: every game showed a GF
+        /// summary). GF / AoF: "from the Hero and their unit"; Firefight / Skirmish: "from the Hero, and from all other".
+        /// AoF / Skirmish: "Rush or Charge moves". GF / Firefight print "takes n suppression marker" - the "n" is a
+        /// stray letter of "an" and is printed here as "a".
+        /// </summary>
+        public static string SuppressionBookText(EGameSystem system)
+        {
+            bool fantasy = system is EGameSystem.AgeOfFantasy or EGameSystem.AoFSkirmish;
+            bool skirmish = system is EGameSystem.GFFirefight or EGameSystem.AoFSkirmish;
+            string w = fantasy ? "exhaustion" : "suppression";
+            string a = fantasy ? "an" : "a";
+            return $"Units get 1 {w} marker when one of the following things happens during the game:\n"
+                + "- After they fought in melee.\n"
+                + "- When a friendly unit within 6\" is destroyed or Routs after failing a Morale Test.\n"
+                + $"- Units may also willingly get 1 {w} marker to add +2\" to their Advance or +4\" to their "
+                + (fantasy ? "Rush or Charge" : "Rush/Charge") + " moves.\n"
+                + $"There is no limit to how many {w} markers a unit can take or have during the game.\n"
+                + $"For each {w} marker:\n"
+                + "- Units move -1\" when using Advance, and -2\" when using Rush/Charge actions\n"
+                + "- Units get -1 to hit rolls when shooting or in melee\n"
+                + "- Units get -1 to Morale Test rolls\n"
+                + $"When a unit takes {a} {w} marker that brings it to a total of 3 markers or more, then it must take a Morale Test, and if failed, then the unit is Shaken, even if it didn't take wounds.\n"
+                + $"When a unit that has {w} markers is activated, it must take as many Morale Tests as markers on it, ignoring the penalty of -1 to Morale Test rolls from {w}. For each success you may remove one marker from the unit, and once you are done you may activate it normally.\n"
+                + $"Units with {w} markers may use a Rest action by staying idle during their activation, which removes all markers at the end of the round. Note that Shaken units may use Rest actions to remove all {w} as well as stop being Shaken.\n"
+                + $"When a Hero is activated, you may remove 1 {w} marker from the Hero"
+                + (skirmish ? ", and" : " and their unit, and") + " from all other friendly units within 12\" (this doesn't require any rolls).";
+        }
 
         /// <summary>What the game does, in a line - the second half of the lobby hover.</summary>
         public static string GameText(string name) => name switch
@@ -62,6 +106,11 @@ namespace FDG
             Suppression => "Markers slow units, cost -1 to hit and -1 morale each. Asked before each move whether to take one for the extra distance. Passing an activation is the Rest action.",
             _ => "",
         };
+
+        /// <summary>What the game does with Suppression / Exhaustion, in this book's word.</summary>
+        public static string SuppressionGameText(EGameSystem system) => SuppressionName(system) == Exhaustion
+            ? "Markers slow units, cost -1 to hit and -1 morale each. Asked before each move whether to take one for the extra distance. Passing an activation is the Rest action."
+            : GameText(Suppression);
 
         /// <summary>The agreed set for this game. The Quest systems have no Advanced Rulebook, so none apply there.</summary>
         public static bool IsOn(IGameContext c, EAdvancedRules flag) => AdvancedRules.IsOn(c, flag);
@@ -335,7 +384,7 @@ namespace FDG
             if (!IsOn(c, EAdvancedRules.Suppression) || !unit.GetIsAlive()) return;
             int before = Markers(unit);
             unit.Tokens.AddToken(TokenDefinitionCatalog.Create(TokenType.SuppressionMarker));
-            c.Log($"Suppression: {unit.Name} gets a marker ({why}) - {before + 1} now.");
+            c.Log($"{SuppressionName(c)}: {unit.Name} gets a marker ({why}) - {before + 1} now.");
             if (before < 3 && before + 1 >= 3)
             {
                 var list = Pending.GetValue(c.GameDataStore, _ => new PendingTests()).Units;
@@ -363,8 +412,8 @@ namespace FDG
                 if (!unit.GetIsAlive() || unit is not UnitData data) continue;
                 var outcome = await MoraleUtilities.TakeMoraleTest(c, unit,
                     HeroStatRules.GetMoraleQuality(data, c.TableState), EMoraleTrigger.OtherSource);
-                if (outcome.Passed) { c.Log($"Suppression: {unit.Name} holds its nerve with {Markers(unit)} markers."); continue; }
-                c.Log($"Suppression: {unit.Name} fails its test at {Markers(unit)} markers.");
+                if (outcome.Passed) { c.Log($"{SuppressionName(c)}: {unit.Name} holds its nerve with {Markers(unit)} markers."); continue; }
+                c.Log($"{SuppressionName(c)}: {unit.Name} fails its test at {Markers(unit)} markers.");
                 if (BindingOf(c, data) is { } binding) await MoraleUtilities.ApplyShakenWithPresentation(c, binding);
             }
         }
@@ -401,7 +450,7 @@ namespace FDG
                                  || UnitCompareUtilities.MinDistanceBetweenUnits(unit, u, out _, out _, includeVertical: true) <= 12f + 0.001f)))
                 {
                     friend.Tokens.RemoveTokens(TokenType.SuppressionMarker, 1);
-                    c.Log($"Suppression: {unit.Name} (Hero) lifts a marker from {(friend.ID.Equals(unit.ID) ? "itself" : friend.Name)} ({Markers(friend)} left).");
+                    c.Log($"{SuppressionName(c)}: {unit.Name} (Hero) lifts a marker from {(friend.ID.Equals(unit.ID) ? "itself" : friend.Name)} ({Markers(friend)} left).");
                 }
             }
             int n = Markers(unit);
@@ -419,7 +468,7 @@ namespace FDG
             }
             finally { IgnoringPenalty.Value = false; }
             if (removed > 0) unit.Tokens.RemoveTokens(TokenType.SuppressionMarker, removed);
-            c.Log($"Suppression: {unit.Name} takes {n} test{(n == 1 ? "" : "s")} and removes {removed} marker{(removed == 1 ? "" : "s")} ({Markers(unit)} left).");
+            c.Log($"{SuppressionName(c)}: {unit.Name} takes {n} test{(n == 1 ? "" : "s")} and removes {removed} marker{(removed == 1 ? "" : "s")} ({Markers(unit)} left).");
         }
 
 
@@ -437,7 +486,7 @@ namespace FDG
         {
             if (!IsOn(c, EAdvancedRules.Suppression) || Markers(unit) == 0) return;
             if (!unit.Tokens.HasToken(TokenType.Resting)) unit.Tokens.AddToken(TokenDefinitionCatalog.Create(TokenType.Resting));
-            c.Log($"Suppression: {unit.Name} rests - its markers go at the end of the round.");
+            c.Log($"{SuppressionName(c)}: {unit.Name} rests - its markers go at the end of the round.");
         }
 
         /// <summary>End of the round: resting units drop all their markers.</summary>
@@ -451,7 +500,7 @@ namespace FDG
                 if (n > 0)
                 {
                     unit.Tokens.RemoveTokens(TokenType.SuppressionMarker, n);
-                    c.Log($"Suppression: {unit.Name} rested - {n} marker{(n == 1 ? "" : "s")} removed.");
+                    c.Log($"{SuppressionName(c)}: {unit.Name} rested - {n} marker{(n == 1 ? "" : "s")} removed.");
                 }
             }
         }
@@ -462,7 +511,7 @@ namespace FDG
         {
             if (!IsOn(c, EAdvancedRules.Suppression) || unit.Tokens.HasToken(TokenType.SuppressionBoost)) return;
             bool take = await c.PlayerRequester.RequestDecision<YesNoRequest, bool>(new YesNoRequest(unit.PlayerID,
-                $"Suppression: give {unit.Name} a suppression marker to move +2\" on Advance or +4\" on Rush / Charge?"
+                $"{SuppressionName(c)}: give {unit.Name} {(MarkerWord(c) == "exhaustion" ? "an" : "a")} {MarkerWord(c)} marker to move +2\" on Advance or +4\" on Rush / Charge?"
                 + (Markers(unit) > 0 ? $" (It has {Markers(unit)}.)" : ""),
                 defaultAnswer: false, displayName: $"{unit.Name}: push on?"));
             if (!take) return;

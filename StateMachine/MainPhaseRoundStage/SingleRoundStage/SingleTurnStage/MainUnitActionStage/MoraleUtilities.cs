@@ -144,7 +144,7 @@ namespace FDG.Stages
             {
                 grantedNet += lastStand;
                 grantedDetail = grantedDetail.Concat(new[] { new GrantedModifier(
-                    ExtraActions.InLastStand(testingUnit) ? ExtraActions.LastStand : UnitPsychology.Suppression, lastStand) }).ToList();
+                    ExtraActions.InLastStand(testingUnit) ? ExtraActions.LastStand : UnitPsychology.SuppressionName(gameContext.Settings.GameSystem), lastStand) }).ToList();
             }
             // Living Spells - Screaming Horror: -1 within 6".
             if (LivingSpells.MoraleModifier(gameContext, testingUnit) is int horror and < 0)
