@@ -322,8 +322,13 @@ namespace FDG.Tests
             Build(EGameSystem.GrimdarkFuture, 0, new Faces(5, 1, 1, 2, 1));
             Seats();
             Unit(_me, new Position(10, 10), 1, "Captain", hero: true, weapons: Blade());
+            int? seenWhenAsked = null;
+            _answer = q => { seenWhenAsked ??= RelicWargear.State(_store)?.Method; return q.Recommended!; };
             await RelicWargear.Settle(_context);
             Assert.That(RelicWargear.State(_store)!.Method, Is.EqualTo(RelicWargear.Randomized));
+            // Bug hunt 2026-11-29: the pick screen reads the method from the saved state while the question is open - it
+            // showed "Free" above a rolled Limited pick because the method was only saved after the picks.
+            Assert.That(seenWhenAsked, Is.EqualTo(RelicWargear.Randomized), "saved before the first Hero is asked");
         }
 
         [Test]

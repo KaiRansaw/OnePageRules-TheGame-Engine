@@ -415,6 +415,9 @@ namespace FDG
                     c.Log($"{OptionName(system)}: rolled {m} for the selection method - {MethodName(m)}.");
                 }
                 s.Method = m;
+                // Saved before anyone is asked: the pick screen reads the method from the saved state (bug hunt 2026-11-29 -
+                // a rolled Limited game showed "Free: Players may freely pick any one item" above a Limited pick).
+                Save(c, s);
                 await c.Announce($"{OptionName(system)} - {MethodName(m)}: {MethodText(m)}", Gold, EBannerTier.Notice);
             }
             var defs = Table(system);
